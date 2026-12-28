@@ -22,7 +22,8 @@ def main():
         sys.exit("Install Python 3.11 or newer.")
     ROOT.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
-    key = env.pop("OPENAI_API_KEY", "")
+    groq_key = env.pop("GROQ_API_KEY", "")
+    custom_key = env.pop("OPENAI_API_KEY", "")
     env.pop("UV_PROJECT_ENVIRONMENT", None)
     for name, digest in FILES.items():
         path = ROOT / name
@@ -48,13 +49,21 @@ def main():
     subprocess.run([tool, "-m", "uv", "sync", "--frozen", "--python", sys.executable],
                    cwd=ROOT, env=env, check=True)
 
-    if not env.get("OPENAI_BASE_URL"):
-        if key:
-            sys.exit("Set OPENAI_BASE_URL explicitly for your existing OPENAI_API_KEY.")
-        env["OPENAI_BASE_URL"] = "https://generativelanguage.googleapis.com/v1beta/openai/"
-    print("Receipt images will be sent to", env["OPENAI_BASE_URL"], flush=True)
-    model = env.get("OPENAI_MODEL") or input("Vision model ID: ").strip()
-    key = key or getpass.getpass("Provider API key: ").strip()
+    # receipt-ocr uses OpenAI-compatible variable names for all providers.
+    provider = env.get("RECEIPT_PROVIDER", "groq").lower()
+    if provider == "groq":
+        env["OPENAI_BASE_URL"] = "https://api.groq.com/openai/v1"
+        model = env.get("GROQ_MODEL") or "qwen/qwen3.8-27b"
+        key = groq_key
+    elif provider == "custom":
+        if not env.get("OPENAI_BASE_URL") or not env.get("OPENAI_MODEL"):
+            sys.exit("Set OPENAI_BASE_URL and OPENAI_MODEL for a custom provider.")
+        model = env["OPENAI_MODEL"]
+        key = custom_key
+    else:
+        sys.exit("RECEIPT_PROVIDER must be groq or custom.")
+    print("Receipt images will be sent to", env["OPENAI_BASE_URL"], "using", model, flush=True)
+    key = key or getpass.getpass(f"{provider} API key: ").strip()
     if not key or not model:
         sys.exit("Model and key required.")
     env.update(OPENAI_MODEL=model, OPENAI_API_KEY=key)
