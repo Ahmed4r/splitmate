@@ -11,10 +11,12 @@ If you only have the python command, use python start_ocr.py.
 The first launch needs internet access. It downloads four verified files from
 [receipt-ocr](https://github.com/bhimrazy/receipt-ocr/tree/46cf4eb363fe7ad7cb86da661f1986b215c20779/app)
 and installs locked dependencies under %LOCALAPPDATA%/SplitMate.
-By default enter a Gemini vision model ID with JSON support, then your
-[Gemini API key](https://aistudio.google.com/apikey) at the hidden prompt.
-For another compatible provider set OPENAI_BASE_URL, OPENAI_MODEL and
-OPENAI_API_KEY together before launching. Check the printed destination.
+Enter your [Groq API key](https://console.groq.com/keys) at the hidden prompt,
+or set GROQ_API_KEY in this terminal. The default vision model is
+qwen/qwen3.8-27b. Override it with GROQ_MODEL. The launcher maps these to
+the OpenAI-compatible settings required by receipt-ocr in the child process.
+To use another provider explicitly set RECEIPT_PROVIDER=custom along with
+OPENAI_BASE_URL, OPENAI_MODEL and OPENAI_API_KEY. Check the printed destination.
 The provider receives the image and may bill your account. Test with synthetic data.
 Keep this terminal open. Stop with Ctrl+C.
 
