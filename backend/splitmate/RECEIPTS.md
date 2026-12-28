@@ -1,24 +1,30 @@
-# Scan a receipt locally
+# Scan a receipt locally without Docker
 
-Start Docker Desktop and the usual SplitMate PostgreSQL database. Use JDK 21.
-Run these commands in PowerShell from backend/splitmate. Stop any previous
-Spring instance on port 8080 first.
-
-The bundled Compose file builds the upstream bhimrazy/receipt-ocr FastAPI app
-at a fixed revision. The provider receives the image and may bill your account.
-Use a synthetic receipt for testing. Keep keys out of Git and Postman.
+Use Python 3.11+ (tested with 3.12), JDK 21 and your usual PostgreSQL database.
+In PowerShell from backend/splitmate run
 
 ```powershell
-$env:OPENAI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
-$env:OPENAI_MODEL = Read-Host "Gemini model ID supporting images and JSON mode"
-$env:OPENAI_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "Gemini API key" -AsSecureString)).Password
-docker compose -f compose.ocr.yaml up -d --build
+py -3 start_ocr.py
+```
+
+If you only have the python command, use python start_ocr.py.
+The first launch needs internet access. It downloads four verified files from
+[receipt-ocr](https://github.com/bhimrazy/receipt-ocr/tree/46cf4eb363fe7ad7cb86da661f1986b215c20779/app)
+and installs locked dependencies under %LOCALAPPDATA%/SplitMate.
+By default enter a Gemini vision model ID with JSON support, then your
+[Gemini API key](https://aistudio.google.com/apikey) at the hidden prompt.
+For another compatible provider set OPENAI_BASE_URL, OPENAI_MODEL and
+OPENAI_API_KEY together before launching. Check the printed destination.
+The provider receives the image and may bill your account. Test with synthetic data.
+Keep this terminal open. Stop with Ctrl+C.
+
+In another terminal in the same folder, stop any old Spring instance and run
+
+```powershell
 Invoke-RestMethod http://127.0.0.1:8000/health
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=ocr"
 ```
 
-If the container is still starting, retry the health check. For OpenAI set
-OPENAI_BASE_URL to https://api.openai.com/v1 and use the matching key and model.
 The ocr profile binds the full Spring app to loopback. Both services lack
 authentication for scanning. Keep them local and avoid exposing them via tunnels.
 
@@ -41,10 +47,3 @@ Review amounts and quantities manually. Nothing is written to PostgreSQL.
 502 failed or incomplete OCR, 503 service unreachable, 504 timeout.
 
 Run isolated tests with .\mvnw.cmd "-Dtest=ReceiptControllerTest" test.
-After stopping Spring with Ctrl+C, remove the container and clear the key
-in the original shell.
-
-```powershell
-docker compose -f compose.ocr.yaml down
-Remove-Item Env:OPENAI_API_KEY
-```
