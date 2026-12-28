@@ -1,0 +1,9 @@
+services:
+  receipt-ocr:
+    build: "https://github.com/bhimrazy/receipt-ocr.git#46cf4eb363fe7ad7cb86da661f1986b215c20779:app"
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?Set your provider API key}
+      OPENAI_MODEL: ${OPENAI_MODEL:?Choose a vision model}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
